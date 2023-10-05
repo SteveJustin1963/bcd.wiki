@@ -1,4 +1,4 @@
-Let's break down the provided information about Binary Coded Decimal (BCD) and how to work with it on a Z80 Single Board Computer (SBC) step by step, while keeping your requirements in mind.
+ Binary Coded Decimal (BCD)  
 
 **Step 1: Understanding Binary Coded Decimal (BCD)**
 
