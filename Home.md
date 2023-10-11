@@ -42,39 +42,55 @@ Here's a high-level summary of the key points in the tutorial:
 
 Forth code examples that emulate Binary Coded Decimal (BCD) arithmetic without using Z80 opcodes. In these examples, we'll represent BCD numbers as arrays of decimal digits (0-9) and implement addition and subtraction operations.
 
-**BCD Addition in Forth 83:**
+Let's attempt a BCD addition routine for multi-digit BCD numbers. We'll assume each BCD digit is stored in a separate byte (for simplicity), and we'll assume a fixed number of BCD digits (say, 4 digits). 
+
+Here's a possible implementation:
 
 ```forth
-: BCD-Add ( BCD1 BCD2 -- BCD-Sum )
-  OVER >R  \ Save a copy of BCD2 address
-  >R       \ Save a copy of BCD1 address
-  0         \ Initialize carry flag
-  0         \ Initialize result
-  BEGIN
-    R@ DUP C@  +   \ Add the current digit from BCD1 and BCD2
-    >R           \ Save the result on the return stack
-    R@ 10 >= IF  \ If the result is greater than or equal to 10
-      10 -       \ Subtract 10 from the result
-      1           \ Set carry flag
-    ELSE
-      DROP      \ Drop the carry flag if not needed
-    THEN
-    R> C!      \ Store the result back in the BCD-Sum
-    R> 1+  \ Move to the next digit
-  R> 1-  \ Continue until all digits processed
-  LOOP
-  R> DROP  \ Drop BCD1 address
-  R> DROP  \ Drop BCD2 address
-  DROP     \ Drop the carry flag
+: BCD-Add ( addr1 addr2 addr-result  --  )
+    0  \ Start with no carry
+    4 0 DO \ Assuming 4-digit BCD numbers
+        2DUP I + C@ + \ Add digit from addr1 and carry
+        OVER I + C@ + \ Add digit from addr2
+        DUP 10 >= IF  \ Check for carry
+            10 - 
+            1 
+        ELSE 
+            0 
+        THEN SWAP
+        ROT I + C! \ Store result
+    LOOP 
+    2DROP  \ Drop addresses
+    DROP   \ Drop final carry (if any)
 ;
 
 decimal
+
+\ Define some example BCD values
+CREATE BCD1  0 , 0 , 0 , 3 ,
+CREATE BCD2  0 , 0 , 0 , 8 ,
+CREATE RESULT 0 , 0 , 0 , 0 ,
+
 \ Example usage:
-32 68 BCD-Add . \ Should print 100
+BCD1 BCD2 RESULT BCD-Add
+
+\ Print the result
+4 0 DO 
+    RESULT I + C@ . 
+LOOP
 ```
 
-This Forth code defines a word `BCD-Add` that takes two BCD numbers (represented as arrays of decimal digits) from the stack and returns their sum as a BCD number.
+In this example:
+- `BCD1` holds the BCD value `0003` (just the number 3).
+- `BCD2` holds the BCD value `0008` (just the number 8).
+- `RESULT` will hold the result after the addition.
 
+Please note:
+- The addresses `BCD1`, `BCD2`, and `RESULT` are passed to `BCD-Add`, so we can update `RESULT` in-place.
+- The loop runs for 4 iterations (for 4 BCD digits).
+- The result is printed digit-by-digit at the end.
+
+This routine assumes both BCD numbers and the result are stored in contiguous memory, with one digit per byte, and all are of equal length (4 digits in this case). Adjustments would be needed if any of these assumptions don't hold.
 **BCD Subtraction in Forth 83:**
 
 ```forth
