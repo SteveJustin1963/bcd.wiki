@@ -42,6 +42,7 @@ Here's a high-level summary of the key points in the tutorial:
 
 Forth code examples that emulate Binary Coded Decimal (BCD) arithmetic without using Z80 opcodes. In these examples, we'll represent BCD numbers as arrays of decimal digits (0-9) and implement addition and subtraction operations.
 
+## BCD addition 
 Let's attempt a BCD addition routine for multi-digit BCD numbers. We'll assume each BCD digit is stored in a separate byte (for simplicity), and we'll assume a fixed number of BCD digits (say, 4 digits). 
 
 Here's a possible implementation:
@@ -91,7 +92,10 @@ Please note:
 - The result is printed digit-by-digit at the end.
 
 This routine assumes both BCD numbers and the result are stored in contiguous memory, with one digit per byte, and all are of equal length (4 digits in this case). Adjustments would be needed if any of these assumptions don't hold.
-**BCD Subtraction in Forth 83:**
+
+
+## BCD Subtraction in Forth 83
+
 
 ```forth
 : BCD-Sub ( BCD1 BCD2 -- BCD-Difference )
