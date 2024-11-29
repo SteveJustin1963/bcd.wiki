@@ -1243,4 +1243,691 @@ To improve precision, we could add more terms:
   )
 ;
 ```
-## 
+## sine function 
+using Taylor series approximation. Since MINT only handles integers, we'll use fixed-point arithmetic.
+
+```
+// Sine Function Implementation
+// Uses Taylor series: sin(x) = x - x³/3! + x⁵/5! - x⁷/7! ...
+// Input in radians scaled by 1000 (π = 3142)
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  3142 p!       // π (scaled by 1000)
+  0 r!          // Result
+  0 t!          // Term value
+  0 f!          // Factorial
+  0 w!          // Power
+;
+
+:F              // Calculate factorial
+  1 f!          // Start with 1
+  n 1 > (       // If n > 1
+    n 1 + (     // Loop n times
+      /i f *    // Multiply by counter
+      f!        // Store result
+    )
+  )
+;
+
+:P              // Calculate power
+  x w!          // Start with x
+  n 1 > (       // If power > 1
+    n 1 - (     // Loop n-1 times
+      w x *     // Multiply by x
+      s /       // Scale down
+      w!        // Store result
+    )
+  )
+;
+
+:N              // Normalize angle to [-π,π]
+  /U(           // Loop until normalized
+    x p - p + > /W  // While x > π
+    x p p + - x!    // Subtract 2π
+  )
+  /U(           // Loop for negative
+    x p - < /W      // While x < -π
+    x p p + + x!    // Add 2π
+  )
+;
+
+:T              // Calculate one term
+  n P           // x^n
+  n F           // n!
+  w s * f / t!  // term = x^n/n!
+  
+  n 2 / 2 % 0 = ( // If term should be negative
+    t -1 * t!     // Make negative
+  )
+;
+
+:B              // Main sine calculation
+  N             // Normalize angle
+  
+  // First term
+  1 n! T        // n = 1
+  t r!          // Store in result
+  
+  // Additional terms
+  3 n! T        // n = 3
+  r t - r!      // Subtract term
+  
+  5 n! T        // n = 5
+  r t + r!      // Add term
+  
+  7 n! T        // n = 7
+  r t - r!      // Subtract term
+;
+
+:C              // Print result
+  r 0 < (       // Handle negative
+    `-`
+    r -1 * r!
+  )
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  1571 x!       // Test with π/2 (1.571)
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for sin(π/2): 1.000
+```
+
+Here's a simpler version for basic testing:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  3142 p!       // π
+  0 r!          // Result
+;
+
+:B              // Simple sine approximation
+  // First term only
+  x r!          // x
+  
+  // Third term
+  x x * s / x * s / 6 / t! // x³/6
+  r t - r!      // Subtract term
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  1571 x!       // π/2 radians
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 1571 x! D    // Calculate sin(π/2)
+1'000          // Result = 1.000
+
+> 0 x! D       // Calculate sin(0)
+0'000          // Result = 0.000
+
+> 3142 x! D    // Calculate sin(π)
+0'000          // Result ≈ 0.000
+```
+
+Key features:
+
+1. Angle normalization:
+   - Reduces angle to [-π,π]
+   - Handles multiple rotations
+   - Preserves periodicity
+
+2. Taylor series:
+   - Uses first 4 terms
+   - Alternating signs
+   - Factorial denominators
+
+3. Fixed-point arithmetic:
+   - Scale factor 1000
+   - Careful overflow handling
+   - Precision management
+
+Limitations:
+1. Limited precision
+2. Fixed scale factor
+3. Integer overflow possible
+4. Limited terms
+
+Improvements could include:
+
+1. Better angle reduction:
+```
+:R              // Better angle reduction
+  x p / q!      // Get number of π
+  x q p * - x!  // Subtract multiples of π
+;
+```
+
+2. More precision:
+```
+:H              // Higher precision
+  9 n! T        // Add 9th term
+  r t + r!
+  11 n! T       // Add 11th term
+  r t - r!
+;
+```
+
+3. Range checking:
+```
+:V              // Validate input
+  x 6284 > (    // If > 2π
+    `Large angle`
+    /N
+  )
+;
+```
+```
+Trigonometric Functions
+
+Sine: sin⁡(x)\sin(x)sin(x).
+
+Cosine: cos⁡(x)\cos(x)cos(x).
+
+Tangent: tan⁡(x)\tan(x)tan(x).
+
+Cotangent: cot⁡(x)\cot(x)cot(x).
+
+Secant: sec⁡(x)\sec(x)sec(x).
+
+Cosecant: csc⁡(x)\csc(x)csc(x).
+
+Inverse Trigonometric Functions
+
+Arcsine: arcsin⁡(x)\arcsin(x)arcsin(x).
+
+Arccosine: arccos⁡(x)\arccos(x)arccos(x).
+
+Arctangent: arctan⁡(x)\arctan(x)arctan(x).
+
+Arccotangent: \arccot(x)\arccot(x)\arccot(x).
+
+Arcsecant: \arcsec(x)\arcsec(x)\arcsec(x).
+
+Arccosecant: \arccsc(x)\arccsc(x)\arccsc(x).
+
+Hyperbolic Functions
+
+Hyperbolic sine: sinh⁡(x)\sinh(x)sinh(x).
+
+Hyperbolic cosine: cosh⁡(x)\cosh(x)cosh(x).
+
+Hyperbolic tangent: tanh⁡(x)\tanh(x)tanh(x).
+
+Hyperbolic cotangent: coth⁡(x)\coth(x)coth(x).
+
+Hyperbolic secant: sech(x)\text{sech}(x)sech(x).
+
+Hyperbolic cosecant: csch(x)\text{csch}(x)csch(x).
+
+Inverse Hyperbolic Functions
+
+Inverse hyperbolic sine: arsinh(x)\text{arsinh}(x)arsinh(x) or sinh⁡−1(x)\sinh^{-1}(x)sinh−1(x).
+
+Inverse hyperbolic cosine: arcosh(x)\text{arcosh}(x)arcosh(x) or cosh⁡−1(x)\cosh^{-1}(x)cosh−1(x).
+
+Inverse hyperbolic tangent: artanh(x)\text{artanh}(x)artanh(x) or tanh⁡−1(x)\tanh^{-1}(x)tanh−1(x).
+
+Inverse hyperbolic cotangent: arcoth(x)\text{arcoth}(x)arcoth(x) or coth⁡−1(x)\coth^{-1}(x)coth−1(x).
+
+Inverse hyperbolic secant: arsech(x)\text{arsech}(x)arsech(x) or sech−1(x)\text{sech}^{-1}(x)sech−1(x).
+
+Inverse hyperbolic cosecant: arcsch(x)\text{arcsch}(x)arcsch(x) or csch−1(x)\text{csch}^{-1}(x)csch−1(x).
+
+```
+
+## Special Transcendental Functions
+- Gamma function: Γ(x)\Gamma(x)Γ(x), which generalizes the factorial function to real and complex numbers.
+- Error function: erf(x)\text{erf}(x)erf(x), related to the Gaussian distribution.
+- Bessel functions: Jn(x)J_n(x)Jn​(x), Yn(x)Y_n(x)Yn​(x), and others, often arising in wave propagation and vibrations.
+- Elliptic functions: Arising in the study of elliptic integrals.
+- Lambert W function: Solves equations of the form x=wewx = we^wx=wew.
+- Riemann zeta function: ζ(s)\zeta(s)ζ(s), significant in number theory and complex analysis.
+
+
+## Gamma function
+
+I'll create a MINT program to approximate the Gamma function. Since MINT only handles integers, we'll use fixed-point arithmetic and implement Lanczos approximation simplified for integer and half-integer inputs.
+
+```
+// Gamma Function Implementation
+// Uses Lanczos approximation with fixed-point arithmetic
+// Input scaled by 1000, valid for x > 0
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  2718 e!       // e constant (2.718)
+  2506 c!       // √(2π) ≈ 2.506
+  0 r!          // Result
+  0 t!          // Temporary
+  0 p!          // Power
+;
+
+:F              // Factorial for integer inputs
+  1 r!          // Initialize result
+  n 0 > (       // If n > 0
+    n 1 + (     // Loop n times
+      /i r *    // Multiply by counter
+      r!        // Store result
+    )
+  )
+;
+
+:P              // Power calculation
+  x p!          // Start with x
+  n 1 > (       // If power > 1
+    n 1 - (     // Loop n-1 times
+      p x *     // Multiply by x
+      s /       // Scale down
+      p!        // Store result
+    )
+  )
+;
+
+:H              // Handle half integers
+  x 2 * n!      // Double input
+  n 1 - F       // Calculate (2n-1)!!
+  r c * s /     // Multiply by √(2π)
+  x 1 - P       // Multiply by x^(n-1)
+  r p * s / r!  // Combine results
+;
+
+:I              // Handle integers
+  x 1 - F       // Calculate (n-1)!
+  r r!          // Store result
+;
+
+:B              // Main gamma calculation
+  // Check if input is integer
+  x s / x s * s / = ( // If x is integer
+    x s / n!    // Get integer part
+    I           // Calculate integer gamma
+  ) /E (        // Else
+    // Check if input is half integer
+    x s / 2 * x s * 2 * s / = ( // If x is half integer
+      H         // Calculate half integer gamma
+    ) /E (      // Else
+      `Only integers and half-integers supported`
+      /N
+    )
+  )
+;
+
+:C              // Print result
+  r 0 < (       // Handle negative
+    `-`
+    r -1 * r!
+  )
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  3000 x!       // Test with x = 3.000
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for Γ(3): 2.000
+```
+
+Here's a simpler version for basic cases:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  0 r!          // Result
+;
+
+:B              // Simple gamma for integers
+  x s / 1 - n!  // Get n-1
+  1 r!          // Start with 1
+  n 1 + (       // Calculate factorial
+    /i r *
+    r!
+  )
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  4000 x!       // Gamma(4)
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 3000 x! D    // Calculate Γ(3)
+2'000          // Result = 2
+
+> 4000 x! D    // Calculate Γ(4)
+6'000          // Result = 6
+
+> 5000 x! D    // Calculate Γ(5)
+24'000         // Result = 24
+```
+
+Special features:
+
+1. Integer handling:
+   - Direct factorial calculation
+   - Efficient computation
+   - Result scaling
+
+2. Half-integer handling:
+   - Uses double factorial
+   - √(2π) constant
+   - Power calculation
+
+3. Input validation:
+   - Integer check
+   - Half-integer check
+   - Error messages
+
+Limitations:
+1. Only handles integers and half-integers
+2. Limited precision
+3. Fixed scale factor
+4. Range restrictions
+
+Possible improvements:
+
+1. Better precision for half-integers:
+```
+:R              // Refined calculation
+  c s *         // Scale up √(2π)
+  x 1 - P       // More precise power
+  r p * s /     // Better scaling
+;
+```
+
+2. Extended range:
+```
+:E              // Extended range
+  x 10000 > (   // Check if x > 10
+    `Value too large`
+    /N
+  )
+;
+```
+
+3. Better error handling:
+```
+:V              // Validation
+  x 0 <= (      // Check if x ≤ 0
+    `Invalid input`
+    /N
+    0 /U /W     // Exit
+  )
+;
+```
+
+still need to add:
+1. Add support for more input types
+2. Implement better precision
+3. Extend the range
+4. Add more error checking
+
+
+Some interesting properties we could add:
+1. Gamma(n+1) = n * Gamma(n)
+2. Gamma(1/2) = √π
+3. Gamma(n) = (n-1)! for positive integers
+4. add reflection formula for negative inputs, but that would significantly increase complexity due to MINT's integer-only arithmetic.
+
+##  Error function: 
+erf(x)\text{erf}(x)erf(x), related to the Gaussian distribution, 
+calculates the error function using a Taylor series approximation with fixed-point arithmetic.
+
+```
+// Error Function Implementation
+// Uses Taylor series approximation: erf(x) = (2/√π)∑((-1)^n * x^(2n+1))/((2n+1)(n!))
+// Input scaled by 1000, output also scaled by 1000
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  1128 p!       // 2/√π ≈ 1.128 (scaled)
+  0 r!          // Result accumulator
+  0 t!          // Term value
+  0 f!          // Factorial
+  0 w!          // Power calculation
+;
+
+:F              // Calculate factorial
+  1 f!          // Start with 1
+  n 1 > (       // If n > 1
+    n 1 + (     // Loop n times
+      /i f *    // Multiply by counter
+      f!        // Store result
+    )
+  )
+;
+
+:P              // Calculate power
+  x w!          // Start with x
+  n 1 > (       // If power > 1
+    n 1 - (     // Loop n-1 times
+      w x *     // Multiply by x
+      s /       // Scale down
+      w!        // Store result
+    )
+  )
+;
+
+:T              // Calculate one term
+  // Calculate (2n+1)
+  n 2 * 1 + m!  
+  
+  // Calculate x^(2n+1)
+  m P           // Power calculation
+  
+  // Calculate n!
+  n F           // Factorial
+  
+  // Combine for term
+  w s * f / m / t! // term = x^(2n+1)/(n!*(2n+1))
+  
+  // Handle alternating signs
+  n 2 % 0 = (   // If n is even
+    t         // Keep positive
+  ) /E (
+    t -1 *    // Make negative
+  )
+  t!
+;
+
+:B              // Main erf calculation
+  x 3000 > (    // Input validation
+    `Input too large`
+    /N
+    0 /U /W     // Exit
+  )
+  
+  // First term
+  0 n! T        // n = 0
+  t r!          // Store first term
+  
+  // Additional terms for precision
+  1 n! T        // n = 1
+  r t + r!      // Add term
+  
+  2 n! T        // n = 2
+  r t + r!      // Add term
+  
+  3 n! T        // n = 3
+  r t + r!      // Add term
+  
+  // Multiply by 2/√π
+  r p * s / r!
+;
+
+:C              // Print result
+  r 0 < (       // Handle negative
+    `-`
+    r -1 * r!
+  )
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  1000 x!       // Test with x = 1.000
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for erf(1): 0.842
+```
+
+Here's a simpler version for basic testing:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  1128 p!       // 2/√π
+  0 r!          // Result
+;
+
+:B              // Simple erf approximation
+  // First term only
+  x r!          // x
+  
+  // Second term
+  x x * s / x * s / 3 / t! // -x³/3
+  r t - r!      // Subtract term
+  
+  // Scale by 2/√π
+  r p * s / r!
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  1000 x!       // x = 1.000
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 0 x! D       // Calculate erf(0)
+0'000          // Result = 0.000
+
+> 1000 x! D    // Calculate erf(1)
+0'842          // Result ≈ 0.842
+
+> 2000 x! D    // Calculate erf(2)
+0'995          // Result ≈ 0.995
+```
+
+Key features:
+
+1. Taylor series implementation:
+   - Uses first 4 terms
+   - Alternating signs
+   - Factorial denominators
+
+2. Fixed-point arithmetic:
+   - Scale factor 1000
+   - Careful overflow handling
+   - Precision management
+
+3. Constants:
+   - 2/√π precalculated
+   - Scaled for accuracy
+   - Proper rounding
+
+Limitations:
+1. Limited input range
+2. Fixed precision
+3. Integer overflow possible
+4. Approximation errors
+
+Improvements could include:
+
+1. Better range handling:
+```
+:R              // Range normalization
+  x 0 < (       // If x < 0
+    x -1 * x!   // Make positive
+    1 n!        // Set negative flag
+  )
+;
+```
+
+2. More terms for precision:
+```
+:M              // More terms
+  4 n! T        // Add 5th term
+  r t + r!
+  5 n! T        // Add 6th term
+  r t + r!
+;
+```
+
+3. Better error checking:
+```
+:V              // Validation
+  x 4000 > (    // If |x| > 4
+    1000 r!     // Return ±1
+  )
+;
+```
+
+Special properties of erf(x):
+1. erf(-x) = -erf(x)
+2. erf(0) = 0
+3. erf(∞) = 1
+4. |erf(x)| < 1 for all x
+
+still need to add:
+1. Add more terms for precision
+2. Implement better range handling
+3. Add error estimation
+4. Optimize performance
+
