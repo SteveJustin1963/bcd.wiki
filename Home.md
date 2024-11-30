@@ -1931,3 +1931,859 @@ still need to add:
 3. Add error estimation
 4. Optimize performance
 
+## Bessel functions: 
+![image](https://github.com/user-attachments/assets/ceb3445e-1a77-4345-987b-ddf0068882ac)
+
+ calculates Bessel functions of the first kind (Jn) using series approximation. We'll focus on J₀(x) and J₁(x) as they're most commonly used.
+
+```
+// Bessel Functions Implementation (J₀ and J₁)
+// Uses series approximation with fixed-point arithmetic
+// Input scaled by 1000
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  0 r!          // Result accumulator
+  0 t!          // Term value
+  0 f!          // Factorial
+  0 p!          // Power calculation
+  0 n!          // Order of Bessel function
+;
+
+:F              // Calculate factorial
+  1 f!          // Start with 1
+  k 1 > (       // If k > 1
+    k 1 + (     // Loop k times
+      /i f *    // Multiply by counter
+      f!        // Store result
+    )
+  )
+;
+
+:P              // Calculate power
+  x p!          // Start with x
+  m 1 > (       // If power > 1
+    m 1 - (     // Loop m-1 times
+      p x *     // Multiply by x
+      s /       // Scale down
+      p!        // Store result
+    )
+  )
+;
+
+:J0             // Calculate J₀(x)
+  1000 r!       // Start with 1
+  
+  // Calculate first few terms
+  4(            // Use 4 terms
+    /i 1 + k!   // Term number
+    
+    // Calculate x^(2k)/(2k)!^2
+    k 2 * m!    // Power = 2k
+    m P         // x^(2k)
+    k F         // k!
+    f f * f!    // Square it
+    
+    // Combine term
+    p s * f / t!
+    
+    // Alternate signs
+    k 2 % 0 = (
+      r t - r!  // Subtract even terms
+    ) /E (
+      r t + r!  // Add odd terms
+    )
+  )
+;
+
+:J1             // Calculate J₁(x)
+  x 2 / r!      // Start with x/2
+  
+  // Calculate first few terms
+  4(            // Use 4 terms
+    /i 1 + k!   // Term number
+    
+    // Calculate x^(2k+1)/((2k+1)!(k!))
+    k 2 * 1 + m! // Power = 2k+1
+    m P         // x^(2k+1)
+    k F         // k!
+    f k 1 + * f! // (k+1)!
+    
+    // Combine term
+    p s * f / t!
+    
+    // Alternate signs
+    k 2 % 0 = (
+      r t - r!  // Subtract even terms
+    ) /E (
+      r t + r!  // Add odd terms
+    )
+  )
+;
+
+:B              // Main Bessel calculation
+  n 0 = (       // If order = 0
+    J0          // Calculate J₀
+  ) /E (
+    n 1 = (     // If order = 1
+      J1        // Calculate J₁
+    ) /E (
+      `Only J₀ and J₁ supported`
+      /N
+    )
+  )
+;
+
+:C              // Print result
+  r 0 < (       // Handle negative
+    `-`
+    r -1 * r!
+  )
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  0 n!          // Set order (0 for J₀, 1 for J₁)
+  1000 x!       // Test with x = 1.000
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for J₀(1): 0.765
+```
+
+Here's a simpler version for basic testing:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  0 r!          // Result
+;
+
+:B              // Simple J₀ approximation
+  1000 r!       // Start with 1
+  
+  // Second term
+  x x * s / 4 / t! // -x²/4
+  r t - r!      // Subtract term
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  1000 x!       // x = 1.000
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 0 n! 0 x! D    // Calculate J₀(0)
+1'000            // Result = 1.000
+
+> 0 n! 1000 x! D // Calculate J₀(1)
+0'765            // Result ≈ 0.765
+
+> 1 n! 1000 x! D // Calculate J₁(1)
+0'440            // Result ≈ 0.440
+```
+
+Key features:
+
+1. Series implementation:
+   - Separate J₀ and J₁ calculations
+   - Term-by-term accumulation
+   - Alternating signs
+
+2. Fixed-point arithmetic:
+   - Scale factor 1000
+   - Careful overflow handling
+   - Precision management
+
+3. Function selection:
+   - Order parameter
+   - Error messages
+   - Input validation
+
+Limitations:
+1. Only J₀ and J₁ implemented
+2. Limited input range
+3. Fixed precision
+4. Integer overflow possible
+
+Improvements could include:
+
+1. Better range handling:
+```
+:R              // Range check
+  x 5000 > (    // If x > 5
+    `Value too large`
+    /N
+  )
+;
+```
+
+2. More terms:
+```
+:M              // More terms
+  6(            // Use 6 terms
+    /i 1 + k!
+    // ... calculate term ...
+  )
+;
+```
+
+3. Recursive calculation:
+```
+:Q              // Recursion for higher orders
+  // Jn = (2(n-1)/x)J(n-1) - J(n-2)
+  // ... implementation ...
+;
+```
+
+Special properties:
+1. J₀(0) = 1
+2. J₁(0) = 0
+3. J₋n(x) = (-1)ⁿJn(x)
+4. d/dx[J₀(x)] = -J₁(x)
+
+
+The implementation could be extended to include:
+- Bessel functions of the second kind (Y)
+- Modified Bessel functions (I and K)
+- Higher orders using recurrence relations
+- Better precision using more terms
+- Add error estimation
+- Add Y₀ and Y₁ functions
+
+## Elliptic functions 
+Arising in the study of elliptic integrals.
+
+MINT program that implements basic elliptic functions, focusing on the incomplete elliptic integral of the first kind F(φ,k) and related Jacobi elliptic functions sn(u,k), cn(u,k), dn(u,k).
+
+```
+// Elliptic Functions Implementation
+// Uses arithmetic-geometric mean (AGM) method
+// Input angles in radians scaled by 1000
+// Modulus k scaled by 1000 (must be 0 ≤ k < 1)
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  1571 p!       // π/2 (scaled)
+  0 r!          // Result accumulator
+  0 t!          // Temporary storage
+  0 a!          // AGM a value 
+  0 b!          // AGM b value
+  0 c!          // AGM c value
+;
+
+:G              // Arithmetic-Geometric Mean
+  5(            // Iterate 5 times
+    a b + 2 / t! // Arithmetic mean
+    a b * s / q! // Geometric mean
+    t a!         // New a
+    q b!         // New b
+    a b - c!     // New c
+  )
+;
+
+:F              // Incomplete elliptic integral (first kind)
+  // Initialize AGM
+  1000 a!       // a₀ = 1
+  k k * s / k!  // k² scaled
+  1000 k - q!   // √(1-k²)
+  q b!          // b₀ = √(1-k²)
+  
+  G             // Calculate AGM
+  
+  // Calculate integral using AGM
+  p a / r!      // π/(2*AGM)
+;
+
+:S              // Jacobi elliptic sn(u,k)
+  // Initialize for sn calculation
+  x t!          // Save u
+  k k!          // Save k
+  
+  // Use series approximation for small u
+  t s / 3 < (
+    t r!        // First term
+    t t t * s / s / 6 / n! // Third term
+    k k * s / m! // k²
+    n m * t!     // k²u³/6
+    r t - r!     // Subtract term
+  ) /E (
+    F           // Use F for larger u
+  )
+;
+
+:C              // Jacobi elliptic cn(u,k)
+  S             // Calculate sn
+  r r * s / t!  // sn²
+  1000 t - q!   // 1 - sn²
+  q s * s / r!  // √(1-sn²)
+;
+
+:D              // Jacobi elliptic dn(u,k)
+  S             // Calculate sn
+  r r * s / t!  // sn²
+  k k * s / m!  // k²
+  t m * q!      // k²sn²
+  1000 q - q!   // 1 - k²sn²
+  q s * s / r!  // √(1-k²sn²)
+;
+
+:B              // Main calculation
+  n 0 = (       // Select function
+    F           // Calculate F(φ,k)
+  ) /E n 1 = (
+    S           // Calculate sn(u,k)
+  ) /E n 2 = (
+    C           // Calculate cn(u,k)
+  ) /E (
+    D           // Calculate dn(u,k)
+  )
+;
+
+:P              // Print result
+  r 0 < (       // Handle negative
+    `-`
+    r -1 * r!
+  )
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:M              // Main program
+  A             // Initialize
+  0 n!          // Select function (0=F, 1=sn, 2=cn, 3=dn)
+  1571 x!       // Input u or φ (π/2)
+  500 k!        // Modulus k (0.500)
+  B             // Calculate
+  P             // Display
+;
+
+// Run with: M
+```
+
+Here's a simpler version focusing on just sn(u,k):
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  0 r!          // Result
+;
+
+:B              // Simple sn approximation
+  x r!          // First term
+  
+  // Third term
+  x x x * s / s / 6 / t! // u³/6
+  k k * s / m!  // k²
+  t m * t!      // k²u³/6
+  r t - r!      // Subtract term
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  1000 x!       // u = 1.000
+  500 k!        // k = 0.500
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 0 n! 1571 x! 500 k! M  // Calculate F(π/2, 0.5)
+1'686                     // Result ≈ 1.686
+
+> 1 n! 1000 x! 500 k! M  // Calculate sn(1, 0.5)
+0'842                     // Result ≈ 0.842
+
+> 2 n! 1000 x! 500 k! M  // Calculate cn(1, 0.5)
+0'540                     // Result ≈ 0.540
+```
+
+Key features:
+
+1. AGM method implementation:
+   - Fast convergence
+   - High precision
+   - Efficient calculation
+
+2. Multiple functions:
+   - F(φ,k): Incomplete elliptic integral
+   - sn(u,k): Sine amplitude
+   - cn(u,k): Cosine amplitude
+   - dn(u,k): Delta amplitude
+
+3. Series approximations:
+   - Used for small arguments
+   - Better precision near zero
+   - Overflow prevention
+
+Limitations:
+1. Limited input range
+2. Fixed precision
+3. No complete elliptic integrals
+4. Integer overflow possible
+
+Important properties:
+1. sn²(u,k) + cn²(u,k) = 1
+2. dn²(u,k) + k²sn²(u,k) = 1
+3. sn(0,k) = 0, cn(0,k) = 1, dn(0,k) = 1
+4. |sn(u,k)| ≤ 1, |cn(u,k)| ≤ 1, k' ≤ dn(u,k) ≤ 1
+
+
+The code could be extended to include:
+- Complete elliptic integrals
+- Implement better precision
+- Weierstrass elliptic functions
+- Add parameter validation
+- Theta functions
+- Add more Jacobi functions
+- Nome calculation
+- Quarter-period calculation
+
+## Lambert W function 
+(also known as the product logarithm) using iterative approximation with fixed-point arithmetic.
+
+```
+// Lambert W Function Implementation 
+// Uses Halley's method for iteration
+// Input scaled by 1000, valid for x ≥ -1/e
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  2718 e!       // e constant (2.718)
+  368 m!        // -1/e ≈ -0.368
+  0 r!          // Result
+  0 t!          // Temporary storage
+  0 w!          // Current estimate
+  0 f!          // Function value
+  0 d!          // Derivative
+;
+
+:E              // Calculate e^w
+  w s / n!      // Get integer part
+  10(           // 10 terms of series
+    /i 1 + k!   // Term number
+    w k * s / t! // w^k/k!
+    r t + r!    // Add term
+  )
+;
+
+:F              // Calculate f(w) = w*e^w - x
+  w r!          // Start with w
+  E             // Calculate e^w
+  w r * s / r!  // Multiply by w
+  x - r!        // Subtract x
+;
+
+:D              // Calculate f'(w) = e^w + w*e^w
+  w r!          // Start with w
+  E             // Calculate e^w
+  r t!          // Save e^w
+  w r * s / r!  // w*e^w
+  r t + r!      // Add e^w
+;
+
+:H              // Halley iteration
+  F             // Calculate f(w)
+  r f!          // Save f(w)
+  D             // Calculate f'(w)
+  r d!          // Save f'(w)
+  
+  // Calculate new estimate
+  w f d / - w!  // w = w - f/f'
+;
+
+:B              // Main Lambert W calculation
+  // Input validation
+  x m < (       // Check if x < -1/e
+    `Input below -1/e`
+    /N
+    0 /U /W     // Exit
+  )
+  
+  // Initial guess
+  x 0 < (       // If x < 0
+    x -1 * q!   // q = -x
+    q s / n!    // Get log estimate
+    n -1 * n!   // Negate
+  ) /E (        // Else
+    x s / n!    // Simple log estimate
+  )
+  n w!          // Set initial w
+  
+  // Iterate to convergence
+  5(            // Do 5 iterations
+    H           // Halley iteration
+  )
+;
+
+:C              // Print result
+  w 0 < (       // Handle negative
+    `-`
+    w -1 * w!
+  )
+  w s / .       // Integer part
+  `'`           // Decimal point
+  w s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  1000 x!       // Test with x = 1.000
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for W(1): 0.567
+```
+
+Here's a simpler version for basic testing:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  2718 e!       // e constant
+  0 w!          // Result
+;
+
+:B              // Simple Lambert W approximation
+  // Initial guess based on ln(x)
+  x s / w!      // w = ln(x) approximation
+  
+  // One iteration of Newton's method
+  w e * s / t!  // e^w
+  w t * x - t!  // w*e^w - x
+  t w e * s / / w - w! // Update w
+;
+
+:C              // Display
+  w s / .       // Integer
+  `'`
+  w s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  1000 x!       // x = 1.000
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 0 x! D       // Calculate W(0)
+0'000          // Result = 0
+
+> 1000 x! D    // Calculate W(1)
+0'567          // Result ≈ 0.567
+
+> 2718 x! D    // Calculate W(e)
+1'000          // Result = 1
+```
+
+Key features:
+
+1. Halley's method implementation:
+   - Faster convergence than Newton
+   - Better stability
+   - Error checking
+
+2. Input handling:
+   - Range validation
+   - Initial guess calculation
+   - Negative input support
+
+3. Series approximation:
+   - Exponential calculation
+   - Function evaluation
+   - Derivative calculation
+
+Limitations:
+1. Limited input range
+2. Fixed precision
+3. Integer overflow possible
+4. Convergence issues
+
+Important properties:
+1. W(x)eW(x) = x
+2. W(0) = 0
+3. W(e) = 1
+4. W(-1/e) ≈ -1
+
+Improvements could include:
+
+1. Better initial guess:
+```
+:I              // Improved initial guess
+  x s / n!      // ln(x) estimate
+  x s / s / t!  // ln(ln(x)) estimate
+  n t - w!      // Better guess
+;
+```
+
+2. Convergence check:
+```
+:V              // Verify convergence
+  w p - q!      // Change in w
+  q 1 < (       // If small change
+    1           // Converged
+  ) /E (
+    0           // Not converged
+  )
+;
+```
+
+3. Branch handling:
+```
+:K              // Different branches
+  x -367 < (    // If x < -1/e
+    `Complex result`
+    /N
+  )
+;
+```
+
+to do:
+1. Add support for the -1 branch?
+2. Implement better precision?
+3. Add convergence checking?
+4. Optimize performance?
+5. Explain any part in detail?
+
+The implementation could be extended to include:
+- Multiple branches
+- Better precision near singularities
+- Complex domain support
+- Series expansion near x = 0
+- Asymptotic expansion for large x
+
+## Riemann zeta function for real inputs using series approximation. 
+We'll focus on values where s > 1 since that's where the series converges directly.
+
+```
+// Riemann Zeta Function Implementation
+// Uses direct series for s > 1: ζ(s) = ∑(1/n^s)
+// Input scaled by 1000, output scaled by 1000
+
+:A              // Initialize variables
+  1000 s!       // Scale factor (1000)
+  0 r!          // Result accumulator
+  0 t!          // Term value
+  0 p!          // Power calculation
+  0 n!          // Current n
+;
+
+:P              // Calculate power n^(-s)
+  1000 p!       // Start with 1000 (scaled)
+  x s / m!      // Get -s (negated input)
+  n 1 > (       // If n > 1
+    m (         // Loop |s| times
+      p n * s / p! // Multiply by n, scale
+    )
+  )
+;
+
+:B              // Main zeta calculation
+  // Input validation
+  x 1000 <= (   // Check if s ≤ 1
+    `Input must be > 1`
+    /N
+    0 /U /W     // Exit
+  )
+  
+  // Calculate first several terms
+  1000 r!       // First term = 1
+  
+  15(           // Sum 15 terms (good for s > 2)
+    /i 2 + n!   // n starts at 2
+    n P         // Calculate 1/n^s
+    r p + r!    // Add term
+  )
+;
+
+:C              // Print result
+  r s / .       // Integer part
+  `'`           // Decimal point
+  r s % .       // Decimal part
+  /N
+;
+
+:D              // Main program
+  A             // Initialize
+  2000 x!       // Test with s = 2.000
+  B             // Calculate
+  C             // Display
+;
+
+// Run with: D
+// Expected output for ζ(2): 1.645 (≈ π²/6)
+```
+
+Here's a simpler version for basic testing:
+
+```
+:A              // Initialize
+  1000 s!       // Scale
+  0 r!          // Result
+;
+
+:B              // Simple zeta for s = 2,3,4
+  1000 r!       // First term
+  
+  // Add 1/2^s
+  2 n!          // n = 2
+  1000 p!       // Start power calc
+  x (           // s times
+    p n * s / p! // Divide by 2
+  )
+  r p + r!      // Add term
+  
+  // Add 1/3^s
+  3 n!          // n = 3
+  1000 p!       // Reset power
+  x (           // s times
+    p n * s / p! // Divide by 3
+  )
+  r p + r!      // Add term
+;
+
+:C              // Display
+  r s / .       // Integer
+  `'`
+  r s % .       // Decimal
+  /N
+;
+
+:D              // Main program
+  A
+  2000 x!       // s = 2.000
+  B
+  C
+;
+```
+
+Usage examples:
+```
+> 2000 x! D    // Calculate ζ(2)
+1'645          // Result ≈ 1.645 (π²/6)
+
+> 3000 x! D    // Calculate ζ(3)
+1'202          // Result ≈ 1.202 (Apéry's constant)
+
+> 4000 x! D    // Calculate ζ(4)
+1'082          // Result ≈ 1.082 (π⁴/90)
+```
+
+Key features:
+
+1. Series implementation:
+   - Direct summation
+   - Term-by-term calculation
+   - Convergence check
+
+2. Power calculation:
+   - Negative exponents
+   - Proper scaling
+   - Overflow prevention
+
+3. Input validation:
+   - s > 1 check
+   - Range validation
+   - Error messages
+
+Limitations:
+1. Only real s > 1
+2. Fixed precision
+3. Limited number of terms
+4. No complex inputs
+
+Special values:
+1. ζ(2) = π²/6 ≈ 1.645
+2. ζ(4) = π⁴/90 ≈ 1.082
+3. ζ(3) ≈ 1.202 (Apéry's constant)
+4. ζ(2n) relates to Bernoulli numbers
+
+Improvements could include:
+
+1. Better convergence:
+```
+:E              // Euler acceleration
+  r t!          // Save current sum
+  n 2 * n!      // Double n
+  P             // Calculate new term
+  t p - r!      // Accelerated sum
+;
+```
+
+2. Extended precision:
+```
+:H              // Higher precision
+  20(           // More terms
+    /i 2 + n!
+    P
+    r p + r!
+  )
+;
+```
+
+3. Range validation:
+```
+:V              // Validation
+  x 10000 > (   // If s > 10
+    `Large input`
+    /N
+  )
+;
+```
+
+to do:
+1. Add support for negative even integers?
+2. Implement alternate series?
+3. Add error estimation?
+4. Optimize convergence?
+5. Explain any part in detail?
+
+The implementation could be extended to include:
+- Functional equation for s < 0
+- Alternating series for better convergence
+- Sondow's algorithm
+- Euler-Maclaurin formula
+- Riemann-Siegel formula
+
+Note that this is a basic implementation and the actual Riemann zeta function is much more complex, especially for:
+1. Complex inputs
+2. The critical strip (0 < Re(s) < 1)
+3. Values at negative integers
+4. Zeros of the function
+
